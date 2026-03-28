@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — Quiz Portal</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body style="align-items: flex-start; padding-bottom: 2rem;">
+  <div class="admin-container">
+    <!-- Header -->
+    <div class="admin-header">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
+        <div>
+          <h1>📊 Admin Dashboard</h1>
+          <p class="subtitle">Build quizzes, manage content, and track student performance</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Statistics -->
+      <div class="admin-stats">
+        <div class="stat-card">
+          <div class="stat-value" id="totalQuestions">0</div>
+          <div class="stat-label">Questions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="totalStudents">0</div>
+          <div class="stat-label">Students</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="avgScore">0%</div>
+          <div class="stat-label">Avg. Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="quizStatus">Draft</div>
+          <div class="stat-label">Status</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quiz Builder Section -->
+    <div class="section">
+      <div class="section-title">
+        <span>✏️ Quiz Builder</span>
+        <button class="btn btn-secondary btn-sm" onclick="addQuestion()">+ New Question</button>
+      </div>
+
+      <div id="questionsList" style="margin-bottom: 1.5rem;"></div>
+
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <button class="btn btn-success" onclick="publishQuiz()">
+          Publish Quiz
+        </button>
+        <button class="btn btn-secondary" onclick="saveQuizDraft()">
+          Save Draft
+        </button>
+        <button class="btn btn-danger" onclick="clearAllQuestions()">
+          Clear All
+        </button>
+      </div>
+    </div>
+
+    <!-- Student Scores Section -->
+    <div class="section">
+      <div class="section-title">
+        <span>📈 Student Scores</span>
+        <button class="btn btn-secondary btn-sm" onclick="refreshScores()">
+          ↻ Refresh
+        </button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Status</th>
+              <th>Submitted</th>
+            </tr>
+          </thead>
+          <tbody id="scoresTable">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                <div class="spinner" style="display: inline-block; width: 24px; height: 24px;"></div>
+                <p style="margin-top: 1rem;">Loading scores…</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let questionCount = 0;
+    let quizData = { questions: [] };
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', initializeAdmin);
+
+    function initializeAdmin() {
+      loadQuizData();
+      loadScores();
+    }
+
+    function addQuestion(data) {
+      questionCount++;
+      const idx = questionCount;
+      const q = data || { q: '', options: ['', '', '', ''], answer: 0 };
+      const options = q.options || ['', '', '', ''];
+      const answer = q.answer || 0;
+
+      const block = document.createElement('div');
+      block.className = 'question-block';
+      block.id = 'q-' + idx;
+
+      block.innerHTML = `
+        <div class="question-header">
+          <div class="question-num">Question ${idx}</div>
+          <button type="button" class="remove-btn" onclick="removeQuestion(${idx})" title="Delete question">
+            ✕
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label>Question Text</label>
+          <textarea rows="2" class="q-text-input" placeholder="Enter your question here…">${q.q || ''}</textarea>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <label style="display: block; margin-bottom: 0.75rem; font-weight: 500;">Options (select the correct answer)</label>
+          <div class="options-grid">
+            ${['A', 'B', 'C', 'D'].map((letter, i) => `
+              <div class="option-row">
+                <input type="radio" name="ans-${idx}" value="${i}" ${answer === i ? 'checked' : ''}>
+                <input type="text" class="opt-input" placeholder="Option ${letter}" value="${options[i] || ''}">
+              </div>
+            `).join('')}
+          </div>
+          <div class="hint-text">● Select the radio button next to the correct answer</div>
+        </div>
+      `;
+
+      document.getElementById('questionsList').appendChild(block);
+    }
+
+    function removeQuestion(idx) {
+      const block = document.getElementById('q-' + idx);
+      if (block) {
+        block.style.animation = 'slideUp 0.3s ease-out reverse';
+        setTimeout(() => block.remove(), 300);
+      }
+    }
+
+    function gatherQuestions() {
+      const blocks = document.querySelectorAll('.question-block');
+      const questions = [];
+      let valid = true;
+
+      blocks.forEach(block => {
+        const qText = block.querySelector('.q-text-input').value.trim();
+        const options = [...block.querySelectorAll('.opt-input')].map(input => input.value.trim());
+        const radios = [...block.querySelectorAll('input[type=radio]')];
+        let answer = -1;
+
+        radios.forEach((r, i) => {
+          if (r.checked) answer = i;
+        });
+
+        if (!qText || options.some(o => !o) || answer === -1) {
+          valid = false;
+          return;
+        }
+
+        questions.push({ q: qText, options, answer });
+      });
+
+      return valid ? questions : null;
+    }
+
+    function saveQuizDraft() {
+      const questions = gatherQuestions();
+      if (!questions) {
+        showToast('Please complete all questions', 'error');
+        return;
+      }
+
+      localStorage.setItem('quizDraft', JSON.stringify({ questions }));
+      showToast('Draft saved successfully', 'success');
+    }
+
+    async function publishQuiz() {
+      const questions = gatherQuestions();
+      if (!questions) {
+        showToast('Please complete all questions before publishing', 'error');
+        return;
+      }
+
+      try {
+        const quizData = { questions };
+        const response = await fetch('/api/quiz/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(quizData)
+        });
+
+        const result = await response.json();
+        if (result.ok || response.ok) {
+          showToast('Quiz published successfully!', 'success');
+          setTimeout(() => location.reload(), 1000);
+        } else {
+          showToast('Error: ' + (result.error || 'Failed to publish'), 'error');
+        }
+      } catch (error) {
+        console.error('Publish error:', error);
+        showToast('Error publishing quiz: ' + error.message, 'error');
+      }
+    }
+
+    function clearAllQuestions() {
+      if (confirm('Are you sure? This will delete all questions.')) {
+        document.getElementById('questionsList').innerHTML = '';
+        questionCount = 0;
+        showToast('All questions cleared', 'success');
+      }
+    }
+
+    async function loadQuizData() {
+      try {
+        const response = await fetch('/api/quiz/get');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.questions && Array.isArray(data.questions)) {
+            document.getElementById('totalQuestions').textContent = data.questions.length;
+            document.getElementById('quizStatus').textContent = '✓ Published';
+            data.questions.forEach(q => addQuestion(q));
+          } else {
+            document.getElementById('totalQuestions').textContent = '0';
+            document.getElementById('quizStatus').textContent = 'Draft';
+          }
+        }
+      } catch (error) {
+        console.error('Load error:', error);
+        document.getElementById('totalQuestions').textContent = '0';
+        document.getElementById('quizStatus').textContent = 'Draft';
+      }
+    }
+
+    async function loadScores() {
+      try {
+        const response = await fetch('/api/scores');
+        if (response.ok) {
+          const scores = await response.json();
+          renderScores(scores);
+          updateStats(scores);
+        }
+      } catch (error) {
+        console.error('Score load error:', error);
+      }
+    }
+
+    function renderScores(scores) {
+      const tbody = document.getElementById('scoresTable');
+      if (!scores || scores.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+              No scores yet. Students haven't submitted any quizzes.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = scores.map(score => {
+        const percentage = score.total > 0 ? Math.round((score.score / score.total) * 100) : 0;
+        const status = percentage >= 70 ? 'Pass' : 'Review';
+        const statusClass = percentage >= 70 ? 'badge-success' : 'badge-warning';
+
+        return `
+          <tr>
+            <td>
+              <strong>${score.user}</strong>
+            </td>
+            <td>${score.score} / ${score.total}</td>
+            <td>
+              <strong style="color: var(--accent);">${percentage}%</strong>
+            </td>
+            <td>
+              <span class="badge ${statusClass}">${status}</span>
+            </td>
+            <td style="color: var(--text-secondary); font-size: 0.85rem;">
+              ${score.at ? new Date(score.at).toLocaleDateString() : '—'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateStats(scores) {
+      document.getElementById('totalStudents').textContent = scores.length;
+      if (scores.length > 0) {
+        const totalCorrect = scores.reduce((sum, s) => sum + s.score, 0);
+        const totalAllQuestions = scores.reduce((sum, s) => sum + s.total, 0);
+        const avgPercentage = totalAllQuestions > 0 ? Math.round((totalCorrect / totalAllQuestions) * 100) : 0;
+        document.getElementById('avgScore').textContent = avgPercentage + '%';
+      }
+    }
+
+    function refreshScores() {
+      loadScores();
+      showToast('Scores refreshed', 'info');
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast alert alert-' + type;
+      toast.classList.remove('hidden');
+      
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+
+    function logout() {
+      if (confirm('Sign out from admin panel?')) {
+        localStorage.clear();
+        window.location.href = '/';
+      }
+    }
+  </script>
+</body>
+</html>

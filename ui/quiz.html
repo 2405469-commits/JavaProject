@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz — Portal</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loadingScreen" class="quiz-container">
+    <div class="quiz-card" style="text-align: center;">
+      <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
+        <div class="spinner" style="width: 40px; height: 40px;"></div>
+      </div>
+      <h2>Preparing Quiz</h2>
+      <p class="subtitle">Checking for active quiz…</p>
+      <p id="loadingMsg" style="color: var(--text-secondary); margin-top: 1rem;">Please wait while we load your quiz.</p>
+    </div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quizScreen" class="overlay hidden">
+    <div class="quiz-container">
+      <div class="quiz-card">
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+
+        <!-- Question Counter -->
+        <div class="question-counter">
+          <span id="questionCounter"></span>
+          <span id="questionTimer" style="color: var(--accent);"></span>
+        </div>
+
+        <!-- Question Text -->
+        <div class="question-text" id="questionText"></div>
+
+        <!-- Options -->
+        <div class="options-container" id="optionsContainer"></div>
+
+        <!-- Navigation -->
+        <div class="quiz-nav">
+          <button class="btn btn-secondary btn-sm" id="prevBtn" onclick="previousQuestion()" style="display: none;">
+            ← Previous
+          </button>
+          <button class="btn btn-primary btn-sm" id="nextBtn" onclick="nextQuestion()">
+            Next →
+          </button>
+          <button class="btn btn-success btn-sm" id="submitBtn" onclick="submitQuiz()" style="display: none;">
+            Submit Quiz
+          </button>
+        </div>
+
+        <!-- Question Indicator Dots -->
+        <div style="display: flex; gap: 0.5rem; margin-top: 2rem; justify-content: center; flex-wrap: wrap;" id="dotIndicator"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Screen -->
+  <div id="resultsScreen" class="overlay hidden">
+    <div class="quiz-container">
+      <div class="quiz-card">
+        <div class="score-display">
+          <div class="score-emoji" id="resultEmoji">🎉</div>
+          <div class="score-value" id="scoreValue">0%</div>
+          <div class="score-percent" id="scoreText">0 / 0 correct</div>
+          <div class="score-message" id="scoreMessage">Great effort!</div>
+          
+          <div style="background-color: var(--bg-tertiary); border-radius: 8px; padding: 1.5rem; margin: 2rem 0;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div>
+                <div style="color: var(--success); font-weight: 600; font-size: 1.25rem;" id="correctCount">0</div>
+                <div style="color: var(--text-secondary); font-size: 0.85rem;">Correct</div>
+              </div>
+              <div>
+                <div style="color: var(--error); font-weight: 600; font-size: 1.25rem;" id="incorrectCount">0</div>
+                <div style="color: var(--text-secondary); font-size: 0.85rem;">Incorrect</div>
+              </div>
+            </div>
+          </div>
+
+          <button class="btn btn-secondary" id="reviewBtn" onclick="reviewAnswers()" style="margin-bottom: 1rem;">
+            Review Answers
+          </button>
+          <button class="btn btn-ghost" onclick="exitQuiz()">
+            Exit Quiz
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Review Screen -->
+  <div id="reviewScreen" class="overlay hidden">
+    <div class="quiz-container" style="max-width: 800px;">
+      <div class="quiz-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+          <h2>Review Your Answers</h2>
+          <button class="btn btn-ghost btn-sm" onclick="backToResults()">✕</button>
+        </div>
+
+        <div id="reviewContent" style="max-height: 70vh; overflow-y: auto;"></div>
+
+        <button class="btn btn-secondary btn-block" onclick="backToResults()" style="margin-top: 1.5rem;">
+          Back to Results
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let quizData = null;
+    let currentQuestion = 0;
+    let answers = [];
+    let score = 0;
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', initializeQuiz);
+
+    async function initializeQuiz() {
+      try {
+        console.log('📡 Fetching quiz from /api/quiz/get...');
+        const response = await fetch('/api/quiz/get');
+        
+        if (!response.ok) {
+          throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('Raw data received:', data);
+        
+        quizData = data;
+        
+        if (!quizData.questions || !Array.isArray(quizData.questions)) {
+          throw new Error('Invalid quiz format - missing or invalid questions array');
+        }
+        
+        console.log(`✅ Quiz loaded: ${quizData.questions.length} questions`);
+        answers = new Array(quizData.questions.length).fill(-1);
+        
+        // Wait a bit for natural feel, then show quiz
+        setTimeout(() => {
+          document.getElementById('loadingScreen').style.display = 'none';
+          showQuizScreen();
+        }, 500);
+      } catch (error) {
+        console.error('❌ Quiz init error:', error);
+        // Show error message but allow user to try again
+        const loadingScreen = document.getElementById('loadingScreen');
+        const loadingMsg = document.getElementById('loadingMsg');
+        loadingMsg.innerHTML = `
+          <div style="color: var(--error); margin-top: 1rem;">
+            <strong>Error:</strong> ${error.message}
+          </div>
+          <div style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.85rem;">
+            <p>This usually means:</p>
+            <ul style="text-align: left; display: inline-block;">
+              <li>The admin hasn't published a quiz yet</li>
+              <li>The server isn't running</li>
+              <li>There's a network issue</li>
+            </ul>
+          </div>
+          <button class="btn btn-secondary btn-block" onclick="location.reload()" style="margin-top: 1.5rem;">
+            Retry
+          </button>
+          <button class="btn btn-ghost btn-block" onclick="layout.logout()" style="margin-top: 0.5rem;">
+            Back to Login
+          </button>
+        `;
+        loadingScreen.style.textAlign = 'center';
+      }
+    }
+
+    function showQuizScreen() {
+      document.getElementById('quizScreen').classList.remove('hidden');
+      renderQuestion();
+      createDotIndicators();
+    }
+
+    function renderQuestion() {
+      const q = quizData.questions[currentQuestion];
+      const progress = ((currentQuestion + 1) / quizData.questions.length) * 100;
+
+      // Update progress bar
+      document.getElementById('progressFill').style.width = progress + '%';
+
+      // Update counter
+      document.getElementById('questionCounter').textContent = `Question ${currentQuestion + 1} of ${quizData.questions.length}`;
+
+      // Update question text
+      document.getElementById('questionText').textContent = q.q;
+
+      // Render options
+      const optionsContainer = document.getElementById('optionsContainer');
+      optionsContainer.innerHTML = '';
+      q.options.forEach((option, index) => {
+        const isSelected = answers[currentQuestion] === index;
+        const div = document.createElement('div');
+        div.className = 'option' + (isSelected ? ' selected' : '');
+        div.onclick = () => selectOption(index);
+        
+        div.innerHTML = `
+          <input type="radio" name="option" value="${index}" ${isSelected ? 'checked' : ''}>
+          <span class="option-text">${option}</span>
+        `;
+        optionsContainer.appendChild(div);
+      });
+
+      // Update navigation
+      document.getElementById('prevBtn').style.display = currentQuestion > 0 ? 'inline-flex' : 'none';
+      document.getElementById('nextBtn').style.display = currentQuestion < quizData.questions.length - 1 ? 'inline-flex' : 'none';
+      document.getElementById('submitBtn').style.display = currentQuestion === quizData.questions.length - 1 ? 'inline-flex' : 'none';
+
+      // Update dot indicators
+      updateDotIndicators();
+    }
+
+    function selectOption(index) {
+      answers[currentQuestion] = index;
+      renderQuestion();
+    }
+
+    function nextQuestion() {
+      if (currentQuestion < quizData.questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+      }
+    }
+
+    function previousQuestion() {
+      if (currentQuestion > 0) {
+        currentQuestion--;
+        renderQuestion();
+      }
+    }
+
+    async function submitQuiz() {
+      try {
+        // Get username from localStorage or prompt
+        let user = localStorage.getItem('quizUser') || '';
+        if (!user) {
+          user = prompt('Enter your name:', 'Student');
+          if (!user) return;
+          localStorage.setItem('quizUser', user);
+        }
+
+        const response = await fetch('/api/quiz/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user, answers })
+        });
+
+        const result = await response.json();
+        if (result.error) throw new Error(result.error);
+        
+        showResults(result);
+      } catch (error) {
+        console.error('Submit error:', error);
+        alert('Error submitting quiz: ' + error.message);
+      }
+    }
+
+    function showResults(result) {
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('resultsScreen').classList.remove('hidden');
+
+      // result has: score (correct count) and total (total questions)
+      const score = result.score || 0;
+      const total = result.total || quizData.questions.length;
+      const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+      
+      document.getElementById('scoreValue').textContent = percentage + '%';
+      document.getElementById('scoreText').textContent = `${score} / ${total} correct`;
+      document.getElementById('correctCount').textContent = score;
+      document.getElementById('incorrectCount').textContent = total - score;
+
+      // Set emoji based on score
+      if (percentage >= 90) {
+        document.getElementById('resultEmoji').textContent = '🏆';
+        document.getElementById('scoreMessage').textContent = 'Outstanding! Perfect performance!';
+      } else if (percentage >= 80) {
+        document.getElementById('resultEmoji').textContent = '🎉';
+        document.getElementById('scoreMessage').textContent = 'Excellent work! Very strong!';
+      } else if (percentage >= 70) {
+        document.getElementById('resultEmoji').textContent = '👍';
+        document.getElementById('scoreMessage').textContent = 'Good job! Keep practicing!';
+      } else if (percentage >= 60) {
+        document.getElementById('resultEmoji').textContent = '📚';
+        document.getElementById('scoreMessage').textContent = 'Nice effort! Review and try again!';
+      } else {
+        document.getElementById('resultEmoji').textContent = '💪';
+        document.getElementById('scoreMessage').textContent = 'Keep learning! You\'ll do better next time!';
+      }
+    }
+
+    function reviewAnswers() {
+      document.getElementById('resultsScreen').classList.add('hidden');
+      document.getElementById('reviewScreen').classList.remove('hidden');
+
+      const reviewContent = document.getElementById('reviewContent');
+      reviewContent.innerHTML = '';
+
+      quizData.questions.forEach((q, index) => {
+        const userAnswer = answers[index];
+        const isCorrect = userAnswer === q.answer;
+        
+        const reviewItem = document.createElement('div');
+        reviewItem.style.marginBottom = '2rem';
+        reviewItem.style.paddingBottom = '2rem';
+        reviewItem.style.borderBottom = '1px solid var(--border)';
+
+        reviewItem.innerHTML = `
+          <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+            <div style="font-weight: 600; color: ${isCorrect ? 'var(--success)' : 'var(--error)'};">
+              Q${index + 1}
+            </div>
+            <div style="flex: 1;">
+              <div style="font-weight: 500; margin-bottom: 0.5rem;">${q.q}</div>
+              <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                Your answer: <strong style="color: ${isCorrect ? 'var(--success)' : 'var(--error)'};">${q.options[userAnswer] || 'Not answered'}</strong>
+                ${!isCorrect ? `<br>Correct answer: <strong style="color: var(--success);">${q.options[q.answer]}</strong>` : ''}
+              </div>
+            </div>
+            <div style="font-size: 1.25rem;">
+              ${isCorrect ? '✓' : '✗'}
+            </div>
+          </div>
+        `;
+        
+        reviewContent.appendChild(reviewItem);
+      });
+    }
+
+    function backToResults() {
+      document.getElementById('reviewScreen').classList.add('hidden');
+      document.getElementById('resultsScreen').classList.remove('hidden');
+    }
+
+    function createDotIndicators() {
+      const dotIndicator = document.getElementById('dotIndicator');
+      dotIndicator.innerHTML = '';
+      quizData.questions.forEach((_, index) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.style.width = '8px';
+        dot.style.height = '8px';
+        dot.style.borderRadius = '50%';
+        dot.style.border = 'none';
+        dot.style.cursor = 'pointer';
+        dot.style.backgroundColor = answers[index] !== -1 ? 'var(--accent)' : 'var(--border)';
+        dot.style.opacity = index === currentQuestion ? '1' : '0.5';
+        dot.style.transition = 'all 0.2s ease';
+        dot.onclick = (e) => {
+          e.preventDefault();
+          currentQuestion = index;
+          renderQuestion();
+        };
+        dotIndicator.appendChild(dot);
+      });
+    }
+
+    function updateDotIndicators() {
+      const dots = document.querySelectorAll('#dotIndicator button');
+      dots.forEach((dot, index) => {
+        dot.style.backgroundColor = answers[index] !== -1 ? 'var(--accent)' : 'var(--border)';
+        dot.style.opacity = index === currentQuestion ? '1' : '0.5';
+      });
+    }
+
+    function exitQuiz() {
+      if (confirm('Are you sure you want to exit? Your results will be saved.')) {
+        localStorage.removeItem('quizUser');
+        window.location.href = '/';
+      }
+    }
+
+    // Prevent accidental navigation
+    window.addEventListener('beforeunload', (e) => {
+      if (document.getElementById('quizScreen').classList.contains('hidden') === false) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  </script>
+</body>
+</html>

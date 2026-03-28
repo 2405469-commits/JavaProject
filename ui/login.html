@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Portal — Login</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="auth-container">
+    <!-- Header -->
+    <div style="text-align: center; margin-bottom: 2rem;">
+      <div style="font-size: 2.5rem; margin-bottom: 1rem;">🧠</div>
+      <h1>Quiz Portal</h1>
+      <p class="subtitle">Test your knowledge</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="card">
+      <!-- Error Alert -->
+      <div id="errorAlert" class="alert alert-error hidden" style="margin-bottom: 1.5rem;"></div>
+
+      <!-- Login Form -->
+      <form method="POST" action="/login" onsubmit="handleLogin(event)">
+        <!-- Username -->
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input 
+            type="text" 
+            id="username" 
+            name="username" 
+            placeholder="Enter your username"
+            autocomplete="off" 
+            required
+            autofocus
+          >
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input 
+            type="password" 
+            id="password" 
+            name="password" 
+            placeholder="Enter your password"
+            required
+          >
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn btn-primary btn-block">
+          <span id="btnText">Sign In</span>
+          <span id="btnSpinner" class="spinner hidden" style="width: 16px; height: 16px;"></span>
+        </button>
+      </form>
+
+      <!-- Footer -->
+      <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem;">
+        <p style="color: var(--text-secondary); margin: 0;">
+          Demo Credentials: <code style="background: var(--bg-tertiary); padding: 0.25rem 0.5rem; border-radius: 4px; color: var(--accent);">user</code> / <code style="background: var(--bg-tertiary); padding: 0.25rem 0.5rem; border-radius: 4px; color: var(--accent);">pass</code>
+        </p>
+      </div>
+    </div>
+
+    <!-- Info Box -->
+    <div style="margin-top: 2rem; padding: 1rem; background-color: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; text-align: center;">
+      <p style="color: var(--text-secondary); margin: 0; font-size: 0.85rem;">
+        🔒 Your login is secure and encrypted
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Show error from query param
+    const errorParam = new URLSearchParams(location.search).get('error');
+    if (errorParam) {
+      const alertBox = document.getElementById('errorAlert');
+      alertBox.textContent = errorParam;
+      alertBox.classList.remove('hidden');
+    }
+
+    // Handle login
+    function handleLogin(event) {
+      const btnText = document.getElementById('btnText');
+      const btnSpinner = document.getElementById('btnSpinner');
+      btnText.classList.add('hidden');
+      btnSpinner.classList.remove('hidden');
+    }
+
+    // Auto-focus next field on Enter
+    document.getElementById('username').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('password').focus();
+      }
+    });
+  </script>
+</body>
+</html>
