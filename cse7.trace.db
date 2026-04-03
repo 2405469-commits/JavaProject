@@ -1,0 +1,42 @@
+2026-03-28 00:23:49 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
+2026-03-28 00:23:53 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
+2026-03-28 00:23:55 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
+2026-03-28 00:24:42 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
+2026-03-28 00:26:07 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
+2026-03-28 00:26:14 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
+2026-03-28 00:27:54 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "    INSERT INTO scores (username, score, total)\000a    VALUES (?, ?, ?)\000a    [*]ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()\000a"; SQL statement:
+    INSERT INTO scores (username, score, total)
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE score = ?, total = ?, submitted_at = NOW()
+ [42000-214]
